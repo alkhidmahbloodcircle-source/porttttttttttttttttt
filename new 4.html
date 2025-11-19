@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Siam — Professional Portfolio</title>
+
+  <!-- External libs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/gsap@3.12.2/dist/gsap.min.js"></script>
+  <script src="https://unpkg.com/gsap@3.12.2/dist/ScrollTrigger.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#0b0f14; --card:#0f1720; --muted:#9aa6b2; --accent:#00d4ff; --accent-2:#6b5cff;
+      --glass: rgba(255,255,255,0.04);
+      --max-w:1200px;
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter,ui-sans-serif,system-ui,Arial; margin:0; background:linear-gradient(180deg,#071018 0%, #040507 100%); color:#e7eef6; -webkit-font-smoothing:antialiased}
+
+    /* NAV */
+    .nav{position:fixed; inset:0 0 auto 0; display:flex; justify-content:center; padding:18px; z-index:60}
+    .nav-inner{width:100%; max-width:var(--max-w); display:flex; align-items:center; justify-content:space-between; gap:12px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2)); box-shadow:0 6px 30px rgba(107,92,255,0.12); display:flex; align-items:center; justify-content:center; font-weight:800}
+    .nav-links{display:flex; gap:18px}
+    .nav-links a{color:var(--muted); text-decoration:none; font-weight:600}
+    .nav-links a:hover{color:#fff}
+    .cta{background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:#041018; padding:10px 14px; border-radius:10px; font-weight:700; text-decoration:none}
+
+    /* HERO */
+    header.hero{height:100vh; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden}
+    .hero-grid{max-width:var(--max-w); width:100%; margin:0 auto; padding:120px 28px 80px; display:grid; grid-template-columns: 1fr 480px; gap:36px; align-items:center}
+    .hero-kicker{color:var(--accent); font-weight:700; letter-spacing:1px}
+    .hero-title{font-size:clamp(36px,6vw,56px); line-height:1.02; margin:14px 0 10px}
+    .hero-sub{color:var(--muted); max-width:55ch}
+    .hero-actions{margin-top:22px; display:flex; gap:14px}
+
+    /* 3D canvas holder */
+    .canvas-wrap{width:100%; height:100%; border-radius:18px; overflow:hidden; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(10,10,12,0.06)); box-shadow: 0 10px 40px rgba(3,6,10,0.6); border:1px solid rgba(255,255,255,0.03)}
+
+    /* SECTIONS */
+    .section{max-width:var(--max-w); margin:0 auto; padding:84px 28px}
+    .section .title{font-size:28px; font-weight:700; margin-bottom:10px}
+    .section .subtitle{color:var(--muted); margin-bottom:26px}
+
+    /* SERVICES */
+    .services{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:20px}
+    .service{background:var(--glass); padding:20px; border-radius:14px; border:1px solid rgba(255,255,255,0.03); transition:transform .35s ease, box-shadow .35s ease}
+    .service:hover{transform:translateY(-12px); box-shadow:0 24px 60px rgba(0,212,255,0.06)}
+    .service h4{margin:8px 0 6px}
+    .service p{color:var(--muted); font-size:14px}
+
+    /* PORTFOLIO GRID */
+    .filters{display:flex; gap:10px; flex-wrap:wrap}
+    .filter-btn{background:transparent;border:1px solid rgba(255,255,255,0.04); padding:8px 12px; border-radius:999px; color:var(--muted); cursor:pointer}
+    .filter-btn.active{background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:#041018; border-color:transparent}
+    .grid-portfolio{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px}
+    .proj{position:relative; border-radius:12px; overflow:hidden; cursor:pointer}
+    .proj img{width:100%; height:190px; object-fit:cover; display:block}
+    .proj .meta{position:absolute; left:12px; bottom:12px; right:12px; display:flex; justify-content:space-between; align-items:center}
+    .proj .meta h5{margin:0; font-size:16px}
+    .proj .meta small{color:#d8ecff; opacity:0.9}
+
+    /* MODAL */
+    .modal{position:fixed; inset:0; background:rgba(1,6,9,0.8); display:flex; align-items:center; justify-content:center; z-index:120; padding:24px}
+    .modal-card{background:#071021; width:min(1100px,96%); border-radius:12px; overflow:hidden}
+    .modal-top{display:flex; gap:20px; padding:18px; align-items:center}
+    .modal-vid{width:70%; background:#000}
+    .modal-info{padding:18px; width:30%}
+    .close-btn{background:transparent; border:0; color:var(--muted); font-weight:700; cursor:pointer}
+
+    /* SKILL BARS */
+    .skill{margin-bottom:12px}
+    .bar{height:10px; background:rgba(255,255,255,0.06); border-radius:8px; overflow:hidden}
+    .bar > i{display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--accent-2)); width:0%}
+
+    /* CONTACT */
+    .contact-grid{display:grid; grid-template-columns:1fr 380px; gap:28px}
+    form .field{margin-bottom:12px}
+    input,textarea{width:100%; padding:12px 14px; border-radius:10px; background:#061018; border:1px solid rgba(255,255,255,0.03); color:#eaf6ff}
+    button[type=submit]{background:linear-gradient(90deg,var(--accent),var(--accent-2)); border:0; padding:12px 18px; color:#041018; border-radius:10px; font-weight:700}
+
+    /* FOOTER */
+    footer{padding:36px 28px; text-align:center; color:var(--muted)}
+
+    /* RESPONSIVE */
+    @media (max-width:980px){ .hero-grid{grid-template-columns:1fr; padding-top:100px} .nav-links{display:none} .contact-grid{grid-template-columns:1fr} .modal-vid{width:100%}.modal-info{display:none} }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <div class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="logo">SV</div>
+        <div>
+          <div style="font-weight:700">Siam Video</div>
+          <div style="font-size:12px;color:var(--muted)">Video Editor • Motion Graphics • VFX</div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:14px">
+        <nav class="nav-links">
+          <a href="#work">Work</a>
+          <a href="#services">Services</a>
+          <a href="#about">About</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <a href="#contact" class="cta">Hire Me</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <header class="hero" id="home">
+    <div class="hero-grid">
+      <div>
+        <div class="hero-kicker">Senior Video Editor • Motion Designer</div>
+        <h1 class="hero-title">I craft cinematic stories that convert audiences into customers.</h1>
+        <p class="hero-sub">From cinematic documentaries to high-converting ads and luxury real estate films — I handle editing, motion graphics, VFX, color grading and delivery for all platforms.</p>
+
+        <div class="hero-actions">
+          <a href="#work" class="btn">View Work</a>
+          <a href="#contact" class="btn" style="background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)">Get a Quote</a>
+        </div>
+
+        <div style="margin-top:28px; display:flex; gap:16px; align-items:center">
+          <div style="display:flex;gap:10px;align-items:center"><strong>Available:</strong><span style="color:var(--muted)">Remote • Fast turnaround</span></div>
+        </div>
+
+        <div style="margin-top:28px; max-width:520px">
+          <div style="display:flex; gap:10px; align-items:center">
+            <div style="width:62px; height:62px; border-radius:12px; background:linear-gradient(180deg,#0a2530,#07141a); display:flex; align-items:center; justify-content:center; font-weight:700">Show</div>
+            <div>
+              <div style="font-weight:700">Showreel (2025)</div>
+              <div style="color:var(--muted); font-size:13px">Highlights — Commercials, VFX & Motion Graphics</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="canvas-wrap">
+          <canvas id="heroCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SERVICES -->
+  <section id="services" class="section">
+    <h3 class="title">Services I Offer</h3>
+    <p class="subtitle">End-to-end post-production and motion design services — tailored per project.</p>
+
+    <div class="services">
+      <div class="service"><strong>Video Editing</strong><p>Story-first editing, pacing, multi-camera, and color-ready masters.</p></div>
+      <div class="service"><strong>Motion Graphics</strong><p>Brand-led animations, titles, product explainers and ads.</p></div>
+      <div class="service"><strong>2D Animation</strong><p>Character-based and infographic animations that clarify and convert.</p></div>
+      <div class="service"><strong>VFX & Compositing</strong><p>Rotoscoping, tracking, particle FX, and cinematic cleanups.</p></div>
+      <div class="service"><strong>Real Estate Films</strong><p>Luxury walkthroughs, drone integration, and social versions.</p></div>
+      <div class="service"><strong>Documentaries</strong><p>Interview editing, archival integration, score mixing and narrative shaping.</p></div>
+    </div>
+  </section>
+
+  <!-- WORK -->
+  <section id="work" class="section" style="padding-top:36px">
+    <h3 class="title">Selected Projects</h3>
+    <p class="subtitle">Filter by type — click a project to open case study and video.</p>
+
+    <div class="filters" style="margin-bottom:18px">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="commercial">Commercial</button>
+      <button class="filter-btn" data-filter="real-estate">Real Estate</button>
+      <button class="filter-btn" data-filter="documentary">Documentary</button>
+      <button class="filter-btn" data-filter="vfx">VFX</button>
+    </div>
+
+    <div class="grid-portfolio" id="portfolioGrid">
+      <!-- projects generated by JS -->
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="about" class="section" style="padding-top:36px">
+    <h3 class="title">About Me</h3>
+    <p class="subtitle">Senior editor & motion designer with 6+ years in agency and freelance. I focus on storytelling, high-end finish, and performance-driven content.</p>
+
+    <div style="display:grid; grid-template-columns:1fr 360px; gap:26px; align-items:start">
+      <div>
+        <p style="color:var(--muted)">I work across formats — ads, documentaries, showreels, corporate videos and property showcases. My workflow covers offline editing, motion design, VFX, color grading, and delivery. I treat every project like a mini-film: clear concept, strong pacing, deliberate color, refined sound design.</p>
+
+        <div style="margin-top:22px">
+          <div class="skill"><strong>Editing</strong><div class="bar" data-val="95"><i></i></div></div>
+          <div class="skill"><strong>Motion Graphics</strong><div class="bar" data-val="90"><i></i></div></div>
+          <div class="skill"><strong>VFX</strong><div class="bar" data-val="82"><i></i></div></div>
+        </div>
+      </div>
+
+      <div style="background:var(--glass); padding:22px; border-radius:12px; border:1px solid rgba(255,255,255,0.03)">
+        <h4 style="margin-bottom:8px">Quick Facts</h4>
+        <p style="color:var(--muted); font-size:14px; margin-bottom:10px">Available for remote/onsite projects. Typical turnaround 5–10 days. Preferred formats: ProRes / H.264 / MP4.</p>
+
+        <div style="display:flex; gap:8px; margin-top:12px">
+          <a href="#contact" class="cta" style="padding:8px 12px; font-size:13px">Hire Me</a>
+          <a href="#" style="padding:8px 12px; background:transparent; border:1px solid rgba(255,255,255,0.04); border-radius:8px; color:var(--muted); text-decoration:none; font-weight:700">Download CV</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact" class="section" style="padding-top:36px">
+    <h3 class="title">Let's Build Something</h3>
+    <p class="subtitle">Tell me about your project — I'll reply with availability, estimate and next steps.</p>
+
+    <div class="contact-grid">
+      <form id="contactForm">
+        <div class="field"><input name="name" placeholder="Your name" required></div>
+        <div class="field"><input name="email" type="email" placeholder="Email" required></div>
+        <div class="field"><input name="project" placeholder="Project title" required></div>
+        <div class="field"><textarea name="message" rows="6" placeholder="Describe the project" required></textarea></div>
+        <div><button type="submit">Send message</button></div>
+      </form>
+
+      <div style="background:var(--glass); padding:22px; border-radius:12px; border:1px solid rgba(255,255,255,0.03)">
+        <h4 style="margin-bottom:6px">Contact</h4>
+        <p style="color:var(--muted); font-size:14px">you@domain.com<br>+880 1X-XXX-XXXX</p>
+        <div style="margin-top:12px"><strong>Based in:</strong> Dhaka, Bangladesh</div>
+        <div style="margin-top:18px; font-size:13px; color:var(--muted)">Response time: typically within 24 hours</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>© 2025 Siam — Cinematic Video & Motion Design</footer>
+
+  <!-- MODAL MARKUP -->
+  <div id="modal" style="display:none"></div>
+
+  <script>
+    /* ----------------------- Portfolio Data ----------------------- */
+    const PROJECTS = [
+      { id:'p1', title:'2025 Showreel', type:'commercial', thumb:'https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&q=60', video:'https://www.youtube.com/embed/VIDEO_ID', desc:'Showreel: commercials, motion graphics, VFX.' },
+      { id:'p2', title:'Aurora Residences', type:'real-estate', thumb:'https://images.unsplash.com/photo-1505691723518-36a3f3c1a49d?w=1200&q=60', video:'https://www.youtube.com/embed/VIDEO_ID', desc:'Luxury property promo with drone & color grade.' },
+      { id:'p3', title:'Eden Documentary', type:'documentary', thumb:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1200&q=60', video:'https://www.youtube.com/embed/VIDEO_ID', desc:'Interview-led story with archival integration.' },
+      { id:'p4', title:'VFX Breakdown', type:'vfx', thumb:'https://images.unsplash.com/photo-1496307042754-b4aa456c4a2d?w=1200&q=60', video:'https://www.youtube.com/embed/VIDEO_ID', desc:'Compositing & particle FX pipeline.' },
+    ];
+
+    /* ----------------------- Render Portfolio ----------------------- */
+    const grid = document.getElementById('portfolioGrid');
+    function renderGrid(filter='all'){
+      grid.innerHTML='';
+      const filtered = PROJECTS.filter(p => filter==='all' || p.type===filter);
+      filtered.forEach(p => {
+        const el = document.createElement('div'); el.className='proj'; el.dataset.type=p.type;
+        el.innerHTML = `\n          <img loading="lazy" src="${p.thumb}" alt="${p.title}" />\n          <div class="meta">\n            <h5>${p.title}</h5><small>${p.type.replace('-',' ')}</small>\n          </div>`;
+        el.addEventListener('click', ()=> openModal(p));
+        grid.appendChild(el);
+      });
+    }
+    renderGrid();
+
+    /* ----------------------- Filter buttons ----------------------- */
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', ()=>{
+        document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        renderGrid(btn.dataset.filter);
+      });
+    });
+
+    /* ----------------------- Modal (case study) ----------------------- */
+    function openModal(proj){
+      const modal = document.getElementById('modal');
+      modal.style.display='flex';
+      modal.style.position='fixed'; modal.style.inset='0'; modal.style.alignItems='center'; modal.style.justifyContent='center'; modal.style.zIndex='200';
+      modal.innerHTML = `
+        <div class="modal">\n          <div class="modal-card">\n            <div style=\"display:flex;flex-wrap:wrap\">\n              <div class=\"modal-vid\" style=\"flex:1 1 60%\">\n                <iframe width=\"100%\" height=\"420\" src=\"${proj.video}\" frameborder=\"0\" allowfullscreen></iframe>\n              </div>\n              <div class=\"modal-info\" style=\"flex:1 1 40%\">\n                <div style=\"display:flex;justify-content:space-between;align-items:center\">\n                  <div>\n                    <h3 style=\"margin:0\">${proj.title}</h3>\n                    <div style=\"color:var(--muted);font-size:14px;margin-top:6px\">${proj.type}</div>\n                  </div>\n                  <button class=\"close-btn\" onclick=\"closeModal()\">Close</button>\n                </div>\n                <p style=\"margin-top:12px;color:var(--muted)\">${proj.desc}</p>\n                <div style=\"margin-top:12px\">\n                  <strong>Deliverables:</strong> ProRes/H264 versions, social cuts, thumbnails\n                </div>\n              </div>\n            </div>\n          </div>\n        </div>`;
+    }
+    function closeModal(){ const m=document.getElementById('modal'); m.style.display='none'; m.innerHTML=''; }
+
+    /* close on escape */ document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
+
+    /* ----------------------- Skill bars animate ----------------------- */
+    document.querySelectorAll('.bar').forEach(b=>{
+      const val = b.dataset.val || 70; const inner = b.querySelector('i');
+      gsap.to(inner, { width: val+'%', duration:1.4, ease:'power2.out', delay:0.4 });
+    });
+
+    /* ----------------------- Contact form (placeholder) ----------------------- */
+    document.getElementById('contactForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      const data = new FormData(e.target);
+      // placeholder: show a success toast
+      alert('Thanks '+data.get('name')+" — message received. I'll reply within 24 hours (placeholder).");
+      e.target.reset();
+    });
+
+    /* ----------------------- Smooth nav scroll ----------------------- */
+    document.querySelectorAll('a[href^="#"]').forEach(a=>{
+      a.addEventListener('click', (ev)=>{
+        const href = a.getAttribute('href'); if(href==='#') return; ev.preventDefault();
+        const t = document.querySelector(href); if(t) t.scrollIntoView({ behavior:'smooth', block:'start' });
+      });
+    });
+
+    /* ----------------------- 3D animated logo/camera (Three.js) ----------------------- */
+    (function(){
+      const canvas = document.getElementById('heroCanvas');
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(40, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+      const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+      function setSize(){ renderer.setSize(canvas.clientWidth, canvas.clientHeight); camera.aspect = canvas.clientWidth / canvas.clientHeight; camera.updateProjectionMatrix(); }
+      // add a soft plane and a 3D stylized camera model (composed)
+      const group = new THREE.Group();
+      const body = new THREE.BoxGeometry(3,2,1.8);
+      const mat = new THREE.MeshStandardMaterial({color:0x0cf1ff, metalness:0.5, roughness:0.2, emissive:0x002233});
+      const mesh = new THREE.Mesh(body, mat);
+      mesh.position.set(0,0,0);
+      group.add(mesh);
+      const lensGeo = new THREE.CylinderGeometry(0.9,0.9,0.8,32);
+      const lensMat = new THREE.MeshStandardMaterial({color:0x0b2b3a, metalness:0.6, roughness:0.1});
+      const lens = new THREE.Mesh(lensGeo, lensMat); lens.rotation.z = Math.PI/2; lens.position.set(1.8,0,0);
+      group.add(lens);
+      scene.add(group);
+      const light = new THREE.DirectionalLight(0xffffff, 1.2); light.position.set(5,10,7); scene.add(light);
+      const amb = new THREE.AmbientLight(0x408090,0.7); scene.add(amb);
+      camera.position.z = 8; camera.position.y = 1.2;
+
+      function resizeCanvas(){ canvas.style.width = '100%'; canvas.style.height = '100%'; setSize(); }
+      resizeCanvas(); window.addEventListener('resize', resizeCanvas);
+
+      // subtle float animation
+      gsap.to(group.rotation, { y:Math.PI*2, duration:36, repeat:-1, ease:'linear' });
+      gsap.to(group.position, { y:0.25, duration:3, yoyo:true, repeat:-1, ease:'sine.inOut' });
+
+      (function render(){ requestAnimationFrame(render); renderer.render(scene,camera); })();
+    })();
+
+    /* ----------------------- Initial small entrance animations ----------------------- */
+    gsap.from('.hero-title', { y:40, opacity:0, duration:1.2, ease:'power3.out' });
+    gsap.from('.service', { y:30, opacity:0, stagger:0.08, duration:0.9, delay:0.3 });
+
+  </script>
+</body>
+</html>
